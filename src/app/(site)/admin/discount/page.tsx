@@ -1,7 +1,10 @@
+import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 import DiscountForm from "@/components/admin/DiscountForm";
 
 export default async function AdminDiscountPage() {
+  await requireAdmin();
+
   const s = await prisma.siteSettings.findUnique({ where: { id: "main" } });
   return (
     <div>

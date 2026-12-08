@@ -27,7 +27,11 @@ const itemSchema = z.object({
   }, "Enter a valid non-negative price"),
   batchNumber: z.string().trim().max(60).optional().or(z.literal("")),
   purity: z.string().trim().max(30).optional().or(z.literal("")),
-  coaUrl: z.string().trim().url().max(500).optional().or(z.literal("")),
+  coaUrl: z
+    .url({ protocol: /^https$/, error: "Enter a full https:// link" })
+    .max(500)
+    .optional()
+    .or(z.literal("")),
   outOfStock: z.boolean(),
   active: z.coerce.boolean().optional(),
 });

@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/admin";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { updateItem } from "@/actions/items";
@@ -9,6 +10,8 @@ export default async function EditItemPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requireAdmin();
+
   const { id } = await params;
   const item = await prisma.item.findUnique({ where: { id } });
   if (!item) notFound();

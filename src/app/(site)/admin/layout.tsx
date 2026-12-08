@@ -5,6 +5,8 @@ import { requireAdmin } from "@/lib/admin";
 // never attempt to prerender it at build time.
 export const dynamic = "force-dynamic";
 
+// A layout check does not protect the pages under it (Next.js renders them
+// separately), so every admin page must also call requireAdmin() itself.
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin();
 

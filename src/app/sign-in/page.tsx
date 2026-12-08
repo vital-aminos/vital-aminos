@@ -1,15 +1,16 @@
 import { auth, signIn } from "@/auth";
 import Link from "next/link";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 import { redirect } from "next/navigation";
 
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ callbackUrl?: string }>;
+  searchParams: Promise<{ callbackUrl?: string | string[] }>;
 }) {
   const session = await auth();
-  const { callbackUrl } = await searchParams;
-  if (session?.user) redirect(callbackUrl || "/");
+  const callbackUrl = safeRedirectPath((await searchParams).callbackUrl);
+  if (session?.user) redirect(callbackUrl);
 
   return (
     <div className="max-w-[440px] mx-auto px-6 py-20 md:py-28 text-center">
@@ -24,7 +25,7 @@ export default async function SignInPage({
       <form
         action={async () => {
           "use server";
-          await signIn("google", { redirectTo: callbackUrl || "/" });
+          await signIn("google", { redirectTo: callbackUrl });
         }}
       >
         <button

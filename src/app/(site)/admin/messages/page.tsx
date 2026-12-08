@@ -1,7 +1,10 @@
+import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 import { markMessageRead } from "@/actions/contact";
 
 export default async function AdminMessagesPage() {
+  await requireAdmin();
+
   const messages = await prisma.contactMessage.findMany({ orderBy: { createdAt: "desc" }, take: 100 });
   return (
     <div>

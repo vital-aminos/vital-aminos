@@ -1,8 +1,11 @@
+import { requireAdmin } from "@/lib/admin";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import ItemsTable from "@/components/admin/ItemsTable";
 
 export default async function AdminItemsPage() {
+  await requireAdmin();
+
   const [items, visibleCount, pendingOrderCount] = await Promise.all([
     prisma.item.findMany({ orderBy: { createdAt: "desc" } }),
     prisma.item.count({ where: { active: true } }),
