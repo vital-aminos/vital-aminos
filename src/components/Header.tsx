@@ -12,7 +12,9 @@ export default async function Header() {
   // show a bare brand bar with no navigation, search, cart or promo details.
   if (!session?.user) {
     return (
-      <header className="flex items-center justify-center py-[18px] px-[clamp(16px,5vw,56px)] border-b border-line bg-bg">
+      <header className="flex items-center justify-center gap-3 py-[18px] px-[clamp(16px,5vw,56px)] border-b border-line bg-bg">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo.png" alt="" className="h-6 sm:h-8 w-auto" />
         <span className="uppercase tracking-[0.08em] text-[1.15rem]">
           <span className="font-extrabold text-white">Vital</span>{" "}
           <span className="font-normal text-white">Aminos</span>
@@ -48,13 +50,8 @@ export default async function Header() {
 
       <header className="flex items-center justify-between gap-6 py-[18px] px-[clamp(16px,5vw,56px)] border-b border-line sticky top-0 bg-[rgba(4,8,15,0.78)] backdrop-blur-xl z-40">
         <Link href="/" className="flex items-center gap-3 uppercase tracking-[0.08em] text-[1.15rem]">
-          {/* LOGO PLACEHOLDER — swap this box for <Image src="/logo.svg" width={40} height={40} alt="Vital Aminos" /> */}
-          <span
-            aria-label="Logo placeholder"
-            className="grid place-items-center w-10 h-10 rounded-xl border border-dashed border-line-strong text-[0.55rem] font-sans font-bold tracking-widest text-muted"
-          >
-            LOGO
-          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.png" alt="" className="h-6 sm:h-8 w-auto" />
           <span>
             <span className="font-extrabold text-white">Vital</span>{" "}
             <span className="font-normal text-white">Aminos</span>

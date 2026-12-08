@@ -10,9 +10,13 @@ export default function Footer() {
       <div className="px-[clamp(16px,5vw,56px)] pt-[72px] pb-12">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-10 mb-11">
           <div className="col-span-2 md:col-span-1">
-            <Link href="/" className="uppercase tracking-[0.08em] text-[1.15rem]">
-              <span className="font-extrabold text-white">Vital</span>{" "}
-              <span className="font-normal text-white">Aminos</span>
+            <Link href="/" className="flex items-center gap-3 uppercase tracking-[0.08em] text-[1.15rem]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/logo.png" alt="" className="h-8 w-auto" />
+              <span>
+                <span className="font-extrabold text-white">Vital</span>{" "}
+                <span className="font-normal text-white">Aminos</span>
+              </span>
             </Link>
             <p className="text-muted text-[0.85rem] mt-3 max-w-[32ch]">
               High-purity research peptides with batch-specific COAs. For research use only.
