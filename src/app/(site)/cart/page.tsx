@@ -88,8 +88,8 @@ export default function CartPage() {
       <div className="max-w-[600px] mx-auto px-6 py-20 text-center">
         <h1 className="text-[1.9rem] mb-3">Order placed</h1>
         <p className="text-muted mb-8">
-          Thanks — your order has been received and is awaiting payment setup. We&apos;ll follow up
-          with payment instructions shortly.
+          Thanks — your order has been received. You will receive an email next regarding
+          payment and shipping.
         </p>
         <Link
           href="/orders"
