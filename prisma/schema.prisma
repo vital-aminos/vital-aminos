@@ -69,6 +69,9 @@ model Item {
   note        String?
   category    String?
   strengths   Json     @default("[]")
+  // Units on hand for a product without compound content options (options keep
+  // their own count inside `strengths`). Null means stock is not tracked.
+  stock       Int?
   priceCents  Int
   imageUrl    String?
   batchNumber String?
@@ -120,6 +123,7 @@ model OrderItem {
   quantity   Int
   strength   String?
   priceCents Int // price at time of order
+  stockTaken Int    @default(0) // units removed from stock, returned if cancelled
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
   item  Item  @relation(fields: [itemId], references: [id])

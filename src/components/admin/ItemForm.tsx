@@ -2,10 +2,12 @@
 
 import { useActionState, useRef, useState } from "react";
 import type { ItemFormState } from "@/actions/items";
+import { snapshotStock } from "@/lib/inventory";
 
 export type ItemFormValues = {
   category: string;
-  strengths: { label: string; priceCents: number }[];
+  strengths: { label: string; priceCents: number; stock?: number | null }[];
+  stock: number | null;
   name: string;
   slug: string;
   description: string;
@@ -31,7 +33,9 @@ export default function ItemForm({
   const [state, formAction, pending] = useActionState<ItemFormState, FormData>(action, {});
   const [preview, setPreview] = useState<string | null>(initial?.imageUrl || null);
   const [remove, setRemove] = useState(false);
-  const [strengths, setStrengths] = useState(() => (initial?.strengths ?? []).map(o => ({ label: o.label, price: (o.priceCents / 100).toFixed(2) })));
+  const [strengths, setStrengths] = useState(() => (initial?.strengths ?? []).map(o => ({ label: o.label, price: (o.priceCents / 100).toFixed(2), stock: o.stock?.toString() ?? "" })));
+  const [stock, setStock] = useState(initial?.stock?.toString() ?? "");
+  const [seenStock] = useState(() => JSON.stringify(snapshotStock({ stock: initial?.stock, strengths: initial?.strengths })));
   const fileRef = useRef<HTMLInputElement>(null);
 
   const fieldError = (name: string) => state.fieldErrors?.[name];
@@ -74,8 +78,9 @@ export default function ItemForm({
 
       <fieldset className="border border-line rounded-xl p-4 flex flex-col gap-3">
         <legend className="text-sm text-muted px-2">Compound Content</legend>
-        <p className="text-muted text-xs">Optional. Add a label and USD price for each option. Without options, the product uses its standard price.</p>
-        <input type="hidden" name="strengths" value={JSON.stringify(strengths.map(o => ({ label: o.label, priceCents: o.price.trim() === "" ? null : Math.round(Number(o.price) * 100) })))} />
+        <p className="text-muted text-xs">Optional. Add a label and USD price for each option. Without options, the product uses its standard price. Leave stock blank to not track it.</p>
+        <input type="hidden" name="strengths" value={JSON.stringify(strengths.map(o => ({ label: o.label, priceCents: o.price.trim() === "" ? null : Math.round(Number(o.price) * 100), stock: o.stock.trim() === "" ? null : Number(o.stock) })))} />
+        <input type="hidden" name="stockSnapshot" value={seenStock} />
         {strengths.map((option, index) => (
           <div key={index} className="flex gap-2 items-end flex-wrap">
             <label className="flex-1 min-w-32 text-xs text-muted">Content
@@ -84,12 +89,21 @@ export default function ItemForm({
             <label className="flex-1 min-w-28 text-xs text-muted">Price (USD)
               <input aria-label={`Compound content ${index + 1} price`} required type="number" min="0" step="0.01" value={option.price} onChange={e => setStrengths(strengths.map((o, i) => i === index ? { ...o, price: e.target.value } : o))} className="block w-full bg-bg-2 border border-line-strong rounded-lg px-3 py-2 mt-1" />
             </label>
+            <label className="w-24 text-xs text-muted">In stock
+              <input aria-label={`Compound content ${index + 1} stock`} type="number" min="0" max="999999" step="1" placeholder="—" value={option.stock} onChange={e => setStrengths(strengths.map((o, i) => i === index ? { ...o, stock: e.target.value } : o))} className="block w-full bg-bg-2 border border-line-strong rounded-lg px-3 py-2 mt-1" />
+            </label>
             <button type="button" aria-label={`Remove compound content ${index + 1}`} onClick={() => setStrengths(strengths.filter((_, i) => i !== index))} className="px-3 py-2 text-danger text-sm">Remove</button>
           </div>
         ))}
         {fieldError("strengths") && <p role="alert" className="text-danger text-xs">{fieldError("strengths")}</p>}
-        <button type="button" disabled={strengths.length >= 30} onClick={() => setStrengths([...strengths, { label: "", price: initial?.price ?? "" }])} className="self-start text-accent text-sm disabled:opacity-50">+ Add compound content</button>
+        <button type="button" disabled={strengths.length >= 30} onClick={() => setStrengths([...strengths, { label: "", price: initial?.price ?? "", stock: "" }])} className="self-start text-accent text-sm disabled:opacity-50">+ Add compound content</button>
       </fieldset>
+
+      {strengths.length === 0 && (
+        <Field label="Quantity in stock" error={fieldError("stock")} hint="Leave blank to not track stock. At 0 the product shows as out of stock.">
+          <input name="stock" type="number" min="0" max="999999" step="1" value={stock} onChange={e => setStock(e.target.value)} className="w-full bg-bg-2 border border-line-strong rounded-[10px] px-4 py-3" />
+        </Field>
+      )}
 
       <Field label="Short note" error={fieldError("note")} hint="Optional — shown under the price, e.g. “Single vial • 10 mg”">
         <input

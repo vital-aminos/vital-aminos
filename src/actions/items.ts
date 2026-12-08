@@ -8,6 +8,8 @@ import { requireAdmin } from "@/lib/admin";
 import { dollarsToCents } from "@/lib/money";
 
 import { strengthsSchema } from "@/lib/product-options";
+import { mergeStock, type StockSnapshot } from "@/lib/inventory";
+import { lockItem } from "@/lib/order-stock";
 
 const itemSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(120),
@@ -32,6 +34,11 @@ const itemSchema = z.object({
     .max(500)
     .optional()
     .or(z.literal("")),
+  stock: z
+    .string()
+    .trim()
+    .regex(/^\d{0,6}$/, "Enter a whole number, or leave blank")
+    .transform((v) => (v === "" ? null : Number(v))),
   outOfStock: z.boolean(),
   active: z.coerce.boolean().optional(),
 });
@@ -58,6 +65,7 @@ function parseForm(formData: FormData) {
     batchNumber: String(formData.get("batchNumber") ?? ""),
     purity: String(formData.get("purity") ?? ""),
     coaUrl: String(formData.get("coaUrl") ?? ""),
+    stock: String(formData.get("stock") ?? ""),
     outOfStock: formData.get("outOfStock") === "on",
     active: formData.get("active") === "on",
   };
@@ -87,6 +95,16 @@ async function saveImage(itemId: string, file: File): Promise<string> {
   });
   // ?v= busts the browser cache when the photo is replaced.
   return `/api/item-image/${itemId}?v=${saved.updatedAt.getTime()}`;
+}
+
+// The counts the admin's form was loaded with (see mergeStock).
+function readSnapshot(formData: FormData): StockSnapshot | null {
+  try {
+    const value = JSON.parse(String(formData.get("stockSnapshot")));
+    return value && typeof value.options === "object" ? value : null;
+  } catch {
+    return null;
+  }
 }
 
 function zodFieldErrors(error: z.ZodError) {
@@ -120,6 +138,7 @@ export async function createItem(
       outOfStock: data.outOfStock,
       category: data.category || null,
       strengths: data.strengths,
+      stock: data.strengths.length ? null : data.stock,
       name: data.name,
       slug: data.slug,
       description: data.description,
@@ -170,12 +189,18 @@ export async function updateItem(
     imageUrl = null;
   }
 
-  await prisma.item.update({
+  const seen = readSnapshot(formData);
+  await prisma.$transaction(async (tx) => {
+    const current = await lockItem(tx, id);
+    const submitted = { stock: data.strengths.length ? null : data.stock, strengths: data.strengths };
+    const counts = current && seen ? mergeStock(current, submitted, seen) : submitted;
+    await tx.item.update({
     where: { id },
     data: {
       outOfStock: data.outOfStock,
       category: data.category || null,
-      strengths: data.strengths,
+      strengths: counts.strengths,
+      stock: counts.stock,
       name: data.name,
       slug: data.slug,
       description: data.description,
@@ -187,6 +212,7 @@ export async function updateItem(
       coaUrl: data.coaUrl || null,
       active: data.active ?? false,
     },
+    });
   });
 
   revalidatePath("/", "layout");

@@ -1,11 +1,14 @@
 "use server";
 
 import { z } from "zod";
+import { revalidatePath } from "next/cache";
 import { cartKey, resolveStrength } from "@/lib/product-options";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/admin";
 import { getDiscount } from "@/lib/settings";
 import { applyDiscount } from "@/lib/money";
+import { isSoldOut, stockFor } from "@/lib/inventory";
+import { createOrderTakingStock, StockError } from "@/lib/order-stock";
 
 const cartSchema = z.array(z.object({
   itemId: z.string().min(1).max(120),
@@ -32,6 +35,8 @@ export async function getCartDetails(lines: CartLine[]) {
       // Never silently substitute a different strength for one already in the cart.
       const option = resolveStrength(item.strengths, item.priceCents, line.strength);
       if (!option) return null;
+      const left = stockFor(item, option.strength) ?? null;
+      if (left === 0) return null;
       const price = option.priceCents;
       const quantity = line.quantity;
       return {
@@ -45,10 +50,14 @@ export async function getCartDetails(lines: CartLine[]) {
         priceCents: applyDiscount(price, discount.percent),
         discountPercent: discount.percent,
         quantity,
+        maxQuantity: left,
         lineTotalCents: applyDiscount(price, discount.percent) * quantity,
       };
     })
     .filter((l): l is NonNullable<typeof l> => l !== null);
+
+  const soldOut = (item: (typeof items)[number] | undefined, strength?: string) =>
+    !!item && (item.outOfStock || isSoldOut(item) || stockFor(item, strength) === 0);
 
   const totalCents = detailed.reduce((sum, l) => sum + l.lineTotalCents, 0);
   const availableKeys = new Set(detailed.map(l => l.cartKey));
@@ -56,7 +65,7 @@ export async function getCartDetails(lines: CartLine[]) {
     cartKey: cartKey(l.itemId, l.strength),
     name: byId.get(l.itemId)?.name ?? "Unavailable product",
     strength: l.strength,
-    reason: byId.get(l.itemId)?.outOfStock ? "Out of stock" : "No longer available",
+    reason: soldOut(byId.get(l.itemId), l.strength) ? "Out of stock" : "No longer available",
   }));
   return { lines: detailed, totalCents, unavailable };
 }
@@ -74,22 +83,20 @@ export async function placeOrder(lines: CartLine[]): Promise<PlaceOrderResult> {
     return { error: "Your cart is empty or those items are no longer available." };
   }
 
-  const order = await prisma.order.create({
-    data: {
-      userId: user.id,
+  try {
+    const order = await createOrderTakingStock(
+      prisma,
+      user.id,
       totalCents,
-      items: {
-        create: detailed.map((l) => ({
-          itemId: l.itemId,
-          strength: l.strength,
-          quantity: l.quantity,
-          priceCents: l.priceCents,
-        })),
-      },
-    },
-  });
-
-  return { orderId: order.id };
+      detailed.map((l) => ({ itemId: l.itemId, strength: l.strength, quantity: l.quantity, priceCents: l.priceCents })),
+    );
+    revalidatePath("/", "layout");
+    return { orderId: order.id };
+  } catch (error) {
+    if (error instanceof StockError) return { error: error.message };
+    console.error("placeOrder failed", error);
+    return { error: "Couldn't place your order. Please try again." };
+  }
 }
 
 export async function getMyOrders() {

@@ -1,4 +1,5 @@
 import { readStrengths } from "@/lib/product-options";
+import { isSoldOut } from "@/lib/inventory";
 import Link from "next/link";
 import Price from "@/components/Price";
 import AddToCartButton from "@/components/AddToCartButton";
@@ -9,6 +10,7 @@ export type ProductCardItem = {
   name: string;
   priceCents: number;
   outOfStock?: boolean;
+  stock?: number | null;
   category?: string | null;
   strengths?: unknown;
   note?: string | null;
@@ -52,7 +54,7 @@ export default function ProductCard({
         {strengths.length > 0 && <span className="text-muted text-xs">From</span>}
         <Price cents={startingPrice} percent={discountPercent} className="text-accent text-[0.95rem] font-semibold" />
         {item.note && <span className="text-muted text-[0.8rem] mb-3.5">{item.note} • COA included</span>}
-        {item.outOfStock ? <span className="mt-auto text-center rounded-full border border-danger/40 px-6 py-3 text-sm font-semibold text-danger">Out of stock</span> : strengths.length > 0 ? <Link href={`/item/${item.slug}`} className="mt-auto text-center rounded-full border border-line-strong px-6 py-3 text-sm font-semibold hover:text-accent hover:border-accent">Choose compound content</Link> : <AddToCartButton itemId={item.id} isSignedIn={isSignedIn} />}
+        {item.outOfStock || isSoldOut(item) ? <span className="mt-auto text-center rounded-full border border-danger/40 px-6 py-3 text-sm font-semibold text-danger">Out of stock</span> : strengths.length > 0 ? <Link href={`/item/${item.slug}`} className="mt-auto text-center rounded-full border border-line-strong px-6 py-3 text-sm font-semibold hover:text-accent hover:border-accent">Choose compound content</Link> : <AddToCartButton itemId={item.id} isSignedIn={isSignedIn} />}
       </div>
     </article>
   );

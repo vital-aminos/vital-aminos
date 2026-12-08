@@ -2,13 +2,8 @@ import { auth } from "@/auth";
 import Link from "next/link";
 import { getMyOrders } from "@/actions/orders";
 import { formatCents } from "@/lib/money";
+import { ORDER_STATUS_LABEL } from "@/lib/order-status";
 
-const STATUS_LABEL: Record<string, string> = {
-  PENDING_PAYMENT: "Awaiting payment",
-  PAID: "Paid",
-  FULFILLED: "Fulfilled",
-  CANCELLED: "Cancelled",
-};
 
 export default async function OrdersPage() {
   const session = await auth();
@@ -39,7 +34,7 @@ export default async function OrdersPage() {
               <div className="flex items-center justify-between mb-3">
                 <span className="font-semibold">Order #{order.id.slice(-8)}</span>
                 <span className="text-[0.78rem] font-semibold text-accent border border-line-strong bg-accent-soft rounded-full px-3 py-1">
-                  {STATUS_LABEL[order.status] ?? order.status}
+                  {ORDER_STATUS_LABEL[order.status]}
                 </span>
               </div>
               <p className="text-muted text-[0.82rem] mb-3">

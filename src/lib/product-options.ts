@@ -3,6 +3,7 @@ import { z } from "zod";
 export const strengthsSchema = z.array(z.object({
   label: z.string().trim().min(1, "Enter a compound content label").max(80),
   priceCents: z.number().int().min(0).max(2147483647),
+  stock: z.number().int().min(0, "Stock can't be negative").max(1000000).nullable().optional(),
 })).max(30).refine(
   (options) => new Set(options.map((o) => o.label.toLowerCase())).size === options.length,
   "Compound content labels must be unique",

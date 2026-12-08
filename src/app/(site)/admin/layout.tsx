@@ -19,6 +19,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <nav className="flex flex-wrap gap-x-5 gap-y-2 text-[0.88rem] text-muted">
           <Link href="/admin" className="hover:text-text transition-colors">Items</Link>
           <Link href="/admin/items/new" className="hover:text-text transition-colors">Add item</Link>
+          <Link href="/admin/orders" className="hover:text-text transition-colors">Orders</Link>
           <Link href="/admin/discount" className="hover:text-text transition-colors">Discount</Link>
           <Link href="/admin/banner" className="hover:text-text transition-colors">Banner</Link>
           <Link href="/admin/messages" className="hover:text-text transition-colors">Messages</Link>

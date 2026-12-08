@@ -27,6 +27,7 @@ export default async function EditItemPage({
         initial={{
           category: item.category ?? "",
           strengths: readStrengths(item.strengths),
+          stock: item.stock,
           name: item.name,
           slug: item.slug,
           description: item.description,

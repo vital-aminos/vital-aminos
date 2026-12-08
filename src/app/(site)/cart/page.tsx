@@ -77,6 +77,8 @@ export default function CartPage() {
     });
   }
 
+  const overStock = (lines ?? []).filter(l => l.maxQuantity !== null && l.quantity > l.maxQuantity);
+
   if (lines === null) {
     return <div className="max-w-[800px] mx-auto px-6 py-20 text-muted">Loading your cart…</div>;
   }
@@ -112,6 +114,14 @@ export default function CartPage() {
               <span>{line.name}{line.strength ? ` (${line.strength})` : ""} — {line.reason}</span>
               <button type="button" onClick={() => handleRemove(line.cartKey)} className="text-danger">Remove</button>
             </div>
+          ))}
+        </div>
+      )}
+
+      {overStock.length > 0 && (
+        <div className="border border-danger/40 rounded-xl p-4 mb-6 text-sm text-muted" role="alert">
+          {overStock.map(line => (
+            <p key={line.cartKey}>Only {line.maxQuantity} of {line.name}{line.strength ? ` (${line.strength})` : ""} left. Lower the quantity to order.</p>
           ))}
         </div>
       )}
@@ -173,7 +183,7 @@ export default function CartPage() {
 
           <button
             type="button"
-            disabled={placing || refreshing || !!error || unavailable.length > 0}
+            disabled={placing || refreshing || !!error || unavailable.length > 0 || overStock.length > 0}
             onClick={handlePlaceOrder}
             className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full font-semibold text-[0.95rem] bg-gradient-to-br from-accent to-accent-2 text-accent-ink disabled:opacity-60"
           >

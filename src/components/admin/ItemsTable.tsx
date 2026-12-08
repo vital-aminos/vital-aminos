@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { isSoldOut } from "@/lib/inventory";
 import Link from "next/link";
 import { formatCents } from "@/lib/money";
 import ItemRowActions from "@/components/admin/ItemRowActions";
@@ -12,6 +13,8 @@ export type AdminItemRow = {
   priceCents: number;
   active: boolean;
   outOfStock: boolean;
+  stock: number | null;
+  strengths: unknown;
   imageUrl: string | null;
   updatedAt: string | Date;
 };
@@ -60,7 +63,7 @@ export default function ItemsTable({ items }: { items: AdminItemRow[] }) {
                   </Link>
                   <div className="text-muted text-[0.78rem]">
                     {formatCents(item.priceCents)} · {item.active ? "Visible" : "Hidden"}
-                    {item.outOfStock && <span className="text-danger"> · Out of stock</span>}
+                    {(item.outOfStock || isSoldOut(item)) && <span className="text-danger"> · Out of stock</span>}
                   </div>
                 </div>
               </div>
@@ -125,7 +128,7 @@ export default function ItemsTable({ items }: { items: AdminItemRow[] }) {
                     >
                       {item.active ? "Visible" : "Hidden"}
                     </span>
-                    {item.outOfStock && <span className="block text-danger text-xs mt-2">Out of stock</span>}
+                    {(item.outOfStock || isSoldOut(item)) && <span className="block text-danger text-xs mt-2">Out of stock</span>}
                   </td>
                   <td className="px-4 py-3 text-muted">
                     {new Date(item.updatedAt).toLocaleDateString()}
